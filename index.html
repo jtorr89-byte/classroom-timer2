@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Class Period Countdown</title>
+    
+
+  </head>
+    
+  <body>
+  <html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Classroom Timer</title>
+<style>
+  /* ===== BODY ===== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; width: 100%; }
+  body {
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display: flex; flex-direction: column; justify-content: start;
+    background: #f8fafc; color: #111827; text-align: center;
+  }
+
+  /* ===== TIMER CONTAINER ===== */
+  .timer-container {
+    width: 100%;
+    height: 8vh; /* height relative to canvas */
+    min-height: 50px;
+    background-color: #e5e7eb;
+    border-bottom: 2px solid #cbd5e1;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .timer-bar {
+    height: 100%;
+    width: 100%;
+    background-color: #22c55e;
+    transition: width 1s linear, background-color 0.5s ease;
+    position: relative;
+  }
+
+  /* ===== TIMER TEXT ===== */
+  .timer-text {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: clamp(1rem, 2.5vw, 2rem);
+    font-weight: bold;
+    color: white;
+    text-shadow: 1px 1px 3px rgba(0,0,0,0.4);
+    white-space: nowrap;
+  }
+
+  /* ===== RED PULSE ===== */
+  @keyframes pulseRed {
+    0% { background-color: #ef4444; }
+    50% { background-color: #dc2626; }
+    100% { background-color: #ef4444; }
+  }
+  .pulse { animation: pulseRed 2s infinite; }
+
+  /* ===== MAIN CONTENT ===== */
+  .content {
+    flex: 1;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: flex-start;
+    padding: 1em;
+    width: 100%;
+  }
+
+  h1 { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 0.5em; }
+  .current-time {
+    font-family: "Courier New", monospace;
+    font-size: clamp(2rem, 5vw, 3rem);
+    font-weight: bold;
+    color: #0f172a;
+    background-color: #e2e8f0;
+    padding: 0.3em 0.8em;
+    border-radius: 12px;
+    margin-bottom: 0.5em;
+  }
+  .day-label { font-size: clamp(1rem, 2vw, 1.3rem); margin-bottom: 0.5em; }
+  .message { font-size: clamp(1rem, 2.5vw, 1.6rem); color: #dc2626; visibility: hidden; margin-top: 0.5em; }
+  .break { font-size: clamp(1rem, 2vw, 1.4rem); color: #2563eb; margin-top: 0.5em; }
+
+  select { font-size: 1rem; padding: 0.4em 0.6em; border-radius: 8px; margin-bottom: 0.5em; }
+</style>
+</head>
+<body>
+
+<div class="timer-container">
+  <div id="timerBar" class="timer-bar">
+    <div id="timerText" class="timer-text"></div>
+  </div>
+</div>
+
+<div class="content">
+  <h1>Class Period Countdown</h1>
+  <div id="currentTime" class="current-time"></div>
+  <div id="dayLabel" class="day-label"></div>
+
+  <select id="scheduleSelect">
+    <option value="auto">Auto (Based on Day)</option>
+    <option value="regular">Regular Day</option>
+    <option value="pd">Tuesday PD</option>
+    <option value="minimum">Minimum Day</option>
+    <option value="shortened">Shortened Day</option>
+  </select>
+
+  <div id="message" class="message">🚫 No restroom or passes right now!</div>
+  <div id="breakMessage" class="break"></div>
+</div>
+
+<script>
+  const schedules = {
+    regular: [
+      { name:"Period 1", start:"08:30", end:"09:38" },
+      { name:"Period 2", start:"09:44", end:"10:41" },
+      { name:"Period 3", start:"10:47", end:"11:44" },
+      { name:"Lunch", start:"11:44", end:"12:14" },
+      { name:"Period 4", start:"12:20", end:"13:17" },
+      { name:"Period 5", start:"13:23", end:"14:20" },
+      { name:"Period 6", start:"14:26", end:"15:23" },
+    ],
+    pd: [
+      { name:"Period 1", start:"08:30", end:"09:28" },
+      { name:"Period 2", start:"09:34", end:"10:21" },
+      { name:"Period 3", start:"10:27", end:"11:14" },
+      { name:"Lunch", start:"11:14", end:"11:44" },
+      { name:"Period 4", start:"11:50", end:"12:37" },
+      { name:"Period 5", start:"12:43", end:"13:30" },
+      { name:"Period 6", start:"13:36", end:"14:23" },
+    ],
+    minimum: [
+      { name:"Period 1", start:"08:30", end:"09:18" },
+      { name:"Period 2", start:"09:24", end:"09:59" },
+      { name:"Period 3", start:"10:05", end:"10:40" },
+      { name:"Lunch", start:"10:40", end:"11:10" },
+      { name:"Period 4", start:"11:16", end:"11:51" },
+      { name:"Period 5", start:"11:57", end:"12:32" },
+      { name:"Period 6", start:"12:38", end:"13:13" },
+    ],
+    shortened: [
+      { name:"Period 1", start:"08:30", end:"09:28" },
+      { name:"Period 2", start:"09:34", end:"10:20" },
+      { name:"Period 3", start:"10:26", end:"11:12" },
+      { name:"Lunch", start:"11:12", end:"11:42" },
+      { name:"Period 4", start:"11:48", end:"12:34" },
+      { name:"Period 5", start:"12:40", end:"13:26" },
+      { name:"Period 6", start:"13:32", end:"14:18" },
+    ]
+  };
+
+  const weeklySchedule = { 1:"regular", 2:"pd", 3:"regular", 4:"regular", 5:"regular" };
+  const bar = document.getElementById("timerBar");
+  const text = document.getElementById("timerText");
+  const message = document.getElementById("message");
+  const breakMessage = document.getElementById("breakMessage");
+  const dayLabel = document.getElementById("dayLabel");
+  const currentTimeDisplay = document.getElementById("currentTime");
+  const scheduleSelect = document.getElementById("scheduleSelect");
+  const fifteenMinutes = 15*60*1000;
+  const weekdays = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+  function parseTime(str){
+    const [hours, minutes] = str.split(":").map(Number);
+    const t = new Date(); t.setHours(hours, minutes, 0, 0); return t;
+  }
+
+  function getCurrentPeriod(schedule){
+    const now = new Date();
+    for(const p of schedule){ const start=parseTime(p.start), end=parseTime(p.end);
+      if(now>=start && now<=end) return {...p,start,end}; }
+    return null;
+  }
+
+  function getNextPeriod(schedule){
+    const now = new Date();
+    for(const p of schedule){ const start=parseTime(p.start);
+      if(now<start) return {...p,start}; }
+    return null;
+  }
+
+  function getActiveSchedule(){
+    const selected = scheduleSelect.value;
+    if(selected!=="auto") return selected;
+    const today = new Date().getDay();
+    return weeklySchedule[today]||null;
+  }
+
+  function formatTime(date){
+    let hrs=date.getHours(), mins=String(date.getMinutes()).padStart(2,"0");
+    const ampm=hrs>=12?"PM":"AM"; hrs=hrs%12||12;
+    return `${hrs}:${mins} ${ampm}`;
+  }
+
+  function updateTimer(){
+    const now = new Date();
+    currentTimeDisplay.textContent = formatTime(now);
+    dayLabel.textContent = weekdays[now.getDay()];
+
+    if(now.getDay()===0||now.getDay()===6){
+      text.textContent="🎉 No classes today!"; bar.style.width="100%";
+      bar.classList.remove("pulse"); bar.style.backgroundColor="#22c55e";
+      message.style.visibility="hidden"; breakMessage.textContent="";
+      return;
+    }
+
+    const scheduleType = getActiveSchedule(), schedule = schedules[scheduleType];
+    if(!schedule){ text.textContent="No schedule selected."; return; }
+
+    const current = getCurrentPeriod(schedule), next = getNextPeriod(schedule);
+    if(!current){
+      text.textContent="Passing Period"; bar.style.width="0%";
+      bar.classList.remove("pulse"); bar.style.backgroundColor="#22c55e";
+      message.style.visibility="hidden";
+      if(next){ const diff=next.start-now, m=Math.floor(diff/60000), s=Math.floor((diff%60000)/1000);
+        breakMessage.textContent=`Next: ${next.name} in ${m}m ${s}s`; }
+      else breakMessage.textContent="School day complete!"; return;
+    }
+
+    breakMessage.textContent="";
+    const {start,end,name} = current;
+    const total=end-start, remaining=end-now, percent=(remaining/total)*100;
+    const m=Math.floor(remaining/60000), s=Math.floor((remaining%60000)/1000);
+
+    bar.style.width = percent+"%";
+    text.textContent=`🕐 ${name} — ${m}m ${s}s left`;
+
+    const isRestricted=(now-start<=fifteenMinutes)||(remaining<=fifteenMinutes);
+    message.style.visibility=isRestricted?"visible":"hidden";
+    if(isRestricted) bar.classList.add("pulse"); else { bar.classList.remove("pulse"); bar.style.backgroundColor="#22c55e"; }
+  }
+
+  setInterval(updateTimer,1000);
+  scheduleSelect.addEventListener("change",updateTimer);
+  window.addEventListener("resize",updateTimer); // responsive bar
+  updateTimer();
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
